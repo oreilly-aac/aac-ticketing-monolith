@@ -1,0 +1,13 @@
+# Build outputs
+target/
+ui/dist/
+ui/node_modules/
+
+# IDE and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Logs
+*.log

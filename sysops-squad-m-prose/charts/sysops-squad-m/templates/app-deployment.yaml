@@ -1,0 +1,146 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sysops.fullname" . }}
+  labels:
+    {{- include "sysops.labels" (dict "root" $ "component" "app") | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "sysops.selectorLabels" (dict "root" $ "component" "app") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "sysops.selectorLabels" (dict "root" $ "component" "app") | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "sysops.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      initContainers:
+        # Block until PostgreSQL accepts connections so Flyway does not race the database.
+        - name: wait-for-database
+          image: "{{ .Values.postgresql.image.repository }}:{{ .Values.postgresql.image.tag }}"
+          imagePullPolicy: {{ .Values.postgresql.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - name: PGHOST
+              value: {{ include "sysops.database.host" . | quote }}
+            - name: PGPORT
+              value: {{ include "sysops.database.port" . | quote }}
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "sysops.database.secretName" . }}
+                  key: username
+          command:
+            - sh
+            - -c
+            - |
+              until pg_isready -q; do
+                echo "waiting for PostgreSQL at $PGHOST:$PGPORT"
+                sleep 2
+              done
+              echo "PostgreSQL is ready"
+      containers:
+        - name: app
+          image: {{ include "sysops.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: SERVER_PORT
+              value: "8080"
+            - name: UI_THEME
+              value: {{ .Values.ui.theme | quote }}
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "sysops.database.secretName" . }}
+                  key: database
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "sysops.database.secretName" . }}
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "sysops.database.secretName" . }}
+                  key: password
+            - name: DB_URL
+              value: "jdbc:postgresql://{{ include "sysops.database.host" . }}:{{ include "sysops.database.port" . }}/$(DB_NAME)"
+            {{- if .Values.mailpit.enabled }}
+            - name: MAIL_HOST
+              value: {{ include "sysops.mailpit.fullname" . | quote }}
+            - name: MAIL_PORT
+              value: {{ .Values.mailpit.service.smtpPort | quote }}
+            - name: MAIL_STARTTLS
+              value: "false"
+            {{- else }}
+            - name: MAIL_HOST
+              value: {{ .Values.mail.host | quote }}
+            - name: MAIL_PORT
+              value: {{ .Values.mail.port | quote }}
+            - name: MAIL_USERNAME
+              value: {{ .Values.mail.username | quote }}
+            - name: MAIL_PASSWORD
+              value: {{ .Values.mail.password | quote }}
+            - name: MAIL_STARTTLS
+              value: {{ .Values.mail.starttls | quote }}
+            {{- end }}
+            - name: MAIL_FROM
+              value: {{ .Values.mail.from | quote }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          startupProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            failureThreshold: {{ .Values.probes.startup.failureThreshold }}
+            periodSeconds: {{ .Values.probes.startup.periodSeconds }}
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            # Tomcat and the JVM need a writable temp dir on a read-only root filesystem.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

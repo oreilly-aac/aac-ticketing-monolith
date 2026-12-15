@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: sysops-squad-m
+  datasource:
+    url: ${SYSOPS_DB_URL:jdbc:postgresql://localhost:5432/sysops}
+    username: ${SYSOPS_DB_USERNAME:sysops}
+    password: ${SYSOPS_DB_PASSWORD:sysops}
+  flyway:
+    enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  # SMTP settings are only read when sysops.mail.mode=smtp. Bind them with the standard
+  # SPRING_MAIL_HOST / SPRING_MAIL_PORT environment variables (the Helm chart does this).
+
+sysops:
+  mail:
+    # log: write outgoing mail to the application log (email stub). smtp: deliver via spring.mail.*
+    mode: ${SYSOPS_MAIL_MODE:log}
+    from: ${SYSOPS_MAIL_FROM:support@penultimate-electronics.example}
+  ui:
+    # dark or light; mirrored by the Helm value ui.theme
+    theme: ${SYSOPS_UI_THEME:dark}
+  survey:
+    # Where customers reach the UI; the survey email links to <base-url>/survey/<token>.
+    # Mirrored by the Helm value survey.baseUrl.
+    base-url: ${SYSOPS_SURVEY_BASE_URL:http://localhost:8080}
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    sysops: INFO

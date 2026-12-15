@@ -1,0 +1,96 @@
+# Default values for sysops-squad-m. Everything here works on a stock kind, minikube or
+# Docker Desktop cluster with the locally built image loaded (see README).
+
+image:
+  # Retarget at any registry without editing manifests, for example:
+  #   --set image.repository=harbor.example.com/sysops/sysops-squad-m --set image.tag=latest
+  repository: sysops-squad-m
+  tag: latest
+  # IfNotPresent lets a locally loaded image (kind load / minikube image load) be used as-is.
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+replicaCount: 1
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ui:
+  # Default theme served to the single-page app: dark or light.
+  theme: dark
+
+app:
+  # Extra environment variables for the application container.
+  extraEnv: []
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
+  # Wait for PostgreSQL before starting the app (avoids a crash loop during first install).
+  waitForDatabase:
+    enabled: true
+    image: busybox:1.37
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1001
+    runAsGroup: 1001
+    fsGroup: 1001
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: false
+    capabilities:
+      drop: ["ALL"]
+
+postgresql:
+  # Install a single-node PostgreSQL alongside the app.
+  enabled: true
+  image: postgres:18-alpine
+  database: sysops
+  username: sysops
+  password: sysops
+  persistence:
+    # true: PersistentVolumeClaim (needs a default StorageClass; kind and minikube have one).
+    # false: emptyDir, data is lost when the pod restarts.
+    enabled: true
+    size: 1Gi
+    storageClass: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  # Used only when postgresql.enabled=false: point the app at an existing database.
+  external:
+    host: ""
+    port: 5432
+    database: sysops
+    username: sysops
+    password: ""
+
+mail:
+  # Install Mailpit as an SMTP sink with a web inbox. When disabled the app logs outgoing mail
+  # instead of sending it (email stub).
+  enabled: true
+  image: axllent/mailpit:v1.31.1
+  from: support@penultimate-electronics.example
+  smtpPort: 1025
+  httpPort: 8025
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  # Used only when mail.enabled=false and you still want real SMTP delivery.
+  external:
+    host: ""
+    port: 25
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

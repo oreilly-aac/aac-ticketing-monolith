@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: sysops-squad-m
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/sysops}
+    username: ${DB_USERNAME:sysops}
+    password: ${DB_PASSWORD:sysops}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  health:
+    mail:
+      enabled: false
+
+sysops:
+  ui:
+    # dark or light; mirrored by the Helm value ui.theme (env UI_THEME)
+    theme: ${UI_THEME:dark}
+  # Email: set MAIL_HOST to deliver over SMTP. Leave it empty and the notification
+  # module falls back to its logging stub (every message is still recorded in the
+  # notifications table and visible at /api/notifications).
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    starttls: ${MAIL_STARTTLS:false}
+    from: ${MAIL_FROM:sysops-squad@penultimate-electronics.example}
+
+logging:
+  level:
+    com.penultimate.sysops: INFO

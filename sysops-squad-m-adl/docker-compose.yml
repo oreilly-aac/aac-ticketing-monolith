@@ -1,0 +1,41 @@
+# Local development companions: PostgreSQL and a Mailpit inbox. Optional; the Helm chart is the
+# deployment path. Start with `docker compose up -d`, then run the app with
+# `SYSOPS_MAIL_MODE=smtp SPRING_MAIL_HOST=localhost SPRING_MAIL_PORT=1025 ./mvnw spring-boot:run`.
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: sysops
+      POSTGRES_USER: sysops
+      POSTGRES_PASSWORD: sysops
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sysops -d sysops"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.31.1
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  # The application image, built by `docker build -t sysops-squad-m:latest .`
+  app:
+    image: ${IMAGE_REPOSITORY:-sysops-squad-m}:${IMAGE_TAG:-latest}
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SYSOPS_DB_URL: jdbc:postgresql://postgres:5432/sysops
+      SYSOPS_DB_USERNAME: sysops
+      SYSOPS_DB_PASSWORD: sysops
+      SYSOPS_MAIL_MODE: smtp
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: "1025"
+      SYSOPS_UI_THEME: ${UI_THEME:-dark}
+    ports:
+      - "8080:8080"

@@ -1,0 +1,14 @@
+# Build outputs and local tooling are rebuilt inside the image.
+**/target
+**/node_modules
+ui/node
+ui/dist
+charts
+*.md
+!README.md
+.git
+.gitignore
+.idea
+.vscode
+*.iml
+*.log

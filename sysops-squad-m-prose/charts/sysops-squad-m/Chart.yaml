@@ -1,0 +1,11 @@
+apiVersion: v2
+name: sysops-squad-m
+description: Sysops Squad M, the Penultimate Electronics trouble-ticket modular monolith, with its PostgreSQL database and an optional Mailpit email sink
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - sysops-squad
+  - trouble-ticket
+  - modular-monolith
+home: https://github.com/penultimate-electronics/sysops-squad-m

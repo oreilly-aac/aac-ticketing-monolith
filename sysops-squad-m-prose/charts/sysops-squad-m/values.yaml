@@ -1,0 +1,148 @@
+# Default values for sysops-squad-m.
+# Every workload in this chart (app, postgresql, mailpit) carries a distinct
+# app.kubernetes.io/component selector label so no Service can route to
+# another workload's pods.
+
+# The application image. Override repository and tag to pull from any registry:
+#   --set image.repository=harbor.example.com/team/sysops-squad-m --set image.tag=latest
+image:
+  repository: sysops-squad-m
+  tag: latest
+  # IfNotPresent lets a locally loaded image (kind load, minikube image load) run
+  # without a registry. Use Always when pulling a moving tag from a registry.
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+replicaCount: 1
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: ""
+  automountServiceAccountToken: false
+
+# ClusterIP by default; reach it with `kubectl port-forward`. NodePort also works.
+service:
+  type: ClusterIP
+  port: 8080
+  nodePort: null
+
+ui:
+  # Default theme served to the browser: dark or light.
+  # Users can still override per browser (header toggle) or per page load (?theme=light).
+  theme: dark
+
+# Outbound email. When mailpit.enabled is true the app is pointed at the
+# in-cluster Mailpit sink automatically and these host settings are ignored.
+# With mailpit disabled and host empty, emails are written to the app log (stub).
+mail:
+  host: ""
+  port: 25
+  username: ""
+  password: ""
+  starttls: false
+  from: sysops-squad@penultimate-electronics.example
+
+# Extra environment variables for the app container.
+extraEnv: []
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    memory: 1Gi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  runAsGroup: 1001
+  fsGroup: 1001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# Startup can take a little while on small clusters; the startup probe allows
+# up to failureThreshold * periodSeconds seconds before liveness kicks in.
+probes:
+  startup:
+    failureThreshold: 30
+    periodSeconds: 5
+  readiness:
+    periodSeconds: 10
+  liveness:
+    periodSeconds: 20
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+podAnnotations: {}
+
+# In-cluster PostgreSQL. Disable it and fill externalDatabase to use your own.
+postgresql:
+  enabled: true
+  image:
+    repository: postgres
+    tag: "18"
+    pullPolicy: IfNotPresent
+  auth:
+    database: sysops
+    username: sysops
+    password: sysops
+    # Name of an existing Secret with keys username, password and database.
+    # When set, auth.username/password/database above are ignored.
+    existingSecret: ""
+  persistence:
+    enabled: true
+    size: 1Gi
+    # Empty string uses the cluster's default StorageClass (kind, minikube and
+    # Docker Desktop all provide one).
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  nodeSelector: {}
+  tolerations: []
+
+# Used only when postgresql.enabled is false.
+externalDatabase:
+  host: ""
+  port: 5432
+  database: sysops
+  username: sysops
+  password: ""
+  # Name of an existing Secret with keys username, password and database.
+  existingSecret: ""
+
+# Mailpit: a tiny SMTP sink with a web inbox so the notification and routing
+# emails can be seen without a real mail server.
+mailpit:
+  enabled: true
+  image:
+    repository: axllent/mailpit
+    tag: v1.31.1
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    smtpPort: 1025
+    httpPort: 8025
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi

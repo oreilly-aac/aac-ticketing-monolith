@@ -1,0 +1,19 @@
+Sysops Squad M is installing in namespace {{ .Release.Namespace }} (release {{ .Release.Name }}).
+
+Wait for the pods:
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }} -w
+
+Reach the UI and the API (no Ingress required):
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "sysops.fullname" . }} 8080:{{ .Values.service.port }}
+  UI:  http://localhost:8080/          (light theme for one load: http://localhost:8080/?theme=light)
+  API: http://localhost:8080/api/customers
+{{- if .Values.mail.enabled }}
+
+Read the emails the system sends (customer notifications and expert routing):
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "sysops.mailpit.fullname" . }} 8025:{{ .Values.mail.httpPort }}
+  Inbox: http://localhost:8025/
+{{- else }}
+
+Email delivery is stubbed to the application log:
+  kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "sysops.fullname" . }} -f | grep "email stub"
+{{- end }}

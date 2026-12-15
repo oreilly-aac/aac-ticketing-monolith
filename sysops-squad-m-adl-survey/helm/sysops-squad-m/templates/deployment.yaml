@@ -1,0 +1,115 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sysops.fullname" . }}
+  labels:
+    {{- include "sysops.labels" . | nindent 4 }}
+    app.kubernetes.io/component: app
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "sysops.selectorLabels" (dict "root" . "component" "app") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "sysops.labels" . | nindent 8 }}
+        {{- include "sysops.selectorLabels" (dict "root" . "component" "app") | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.app.podSecurityContext | nindent 8 }}
+      {{- if .Values.app.waitForDatabase.enabled }}
+      initContainers:
+        - name: wait-for-postgresql
+          image: {{ .Values.app.waitForDatabase.image }}
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z {{ include "sysops.db.host" . }} {{ include "sysops.db.port" . }}; do
+                echo "waiting for PostgreSQL at {{ include "sysops.db.host" . }}:{{ include "sysops.db.port" . }}"
+                sleep 2
+              done
+          securityContext:
+            {{- toYaml .Values.app.containerSecurityContext | nindent 12 }}
+      {{- end }}
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.app.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: SYSOPS_DB_URL
+              value: "jdbc:postgresql://{{ include "sysops.db.host" . }}:{{ include "sysops.db.port" . }}/{{ include "sysops.db.database" . }}"
+            - name: SYSOPS_DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "sysops.fullname" . }}-db
+                  key: username
+            - name: SYSOPS_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "sysops.fullname" . }}-db
+                  key: password
+            - name: SYSOPS_UI_THEME
+              value: {{ .Values.ui.theme | quote }}
+            - name: SYSOPS_SURVEY_BASE_URL
+              value: {{ .Values.survey.baseUrl | quote }}
+            - name: SYSOPS_MAIL_MODE
+              value: {{ include "sysops.mail.mode" . | quote }}
+            - name: SYSOPS_MAIL_FROM
+              value: {{ .Values.mail.from | quote }}
+            {{- if eq (include "sysops.mail.mode" .) "smtp" }}
+            - name: SPRING_MAIL_HOST
+              value: {{ include "sysops.mail.host" . | quote }}
+            - name: SPRING_MAIL_PORT
+              value: {{ include "sysops.mail.port" . | quote }}
+            {{- end }}
+            {{- with .Values.app.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.app.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

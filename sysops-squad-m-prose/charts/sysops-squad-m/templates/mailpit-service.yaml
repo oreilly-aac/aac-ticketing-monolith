@@ -1,0 +1,21 @@
+{{- if .Values.mailpit.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "sysops.mailpit.fullname" . }}
+  labels:
+    {{- include "sysops.labels" (dict "root" $ "component" "mailpit") | nindent 4 }}
+spec:
+  type: {{ .Values.mailpit.service.type }}
+  ports:
+    - name: smtp
+      port: {{ .Values.mailpit.service.smtpPort }}
+      targetPort: smtp
+      protocol: TCP
+    - name: http
+      port: {{ .Values.mailpit.service.httpPort }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    {{- include "sysops.selectorLabels" (dict "root" $ "component" "mailpit") | nindent 4 }}
+{{- end }}

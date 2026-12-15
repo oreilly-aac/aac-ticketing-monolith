@@ -1,0 +1,50 @@
+{{- if .Values.mailpit.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sysops.mailpit.fullname" . }}
+  labels:
+    {{- include "sysops.labels" (dict "root" $ "component" "mailpit") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "sysops.selectorLabels" (dict "root" $ "component" "mailpit") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "sysops.selectorLabels" (dict "root" $ "component" "mailpit") | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: mailpit
+          image: "{{ .Values.mailpit.image.repository }}:{{ .Values.mailpit.image.tag }}"
+          imagePullPolicy: {{ .Values.mailpit.image.pullPolicy }}
+          env:
+            - name: MP_SMTP_BIND_ADDR
+              value: "0.0.0.0:{{ .Values.mailpit.service.smtpPort }}"
+            - name: MP_UI_BIND_ADDR
+              value: "0.0.0.0:{{ .Values.mailpit.service.httpPort }}"
+          ports:
+            - name: smtp
+              containerPort: {{ .Values.mailpit.service.smtpPort }}
+              protocol: TCP
+            - name: http
+              containerPort: {{ .Values.mailpit.service.httpPort }}
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.mailpit.resources | nindent 12 }}
+{{- end }}

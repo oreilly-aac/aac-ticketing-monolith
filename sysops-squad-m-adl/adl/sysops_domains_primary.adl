@@ -1,0 +1,7 @@
+FILENAME: sysops_domains_primary.adl
+DESCRIPTION Define Domains
+CATEGORY Structural
+DEFINE SYSTEM Sysops Squad M AS sysops
+  DEFINE DOMAIN Ticketing AS ticketing
+  DEFINE DOMAIN Customer AS customer
+ASSERT(CLASSES are only CONTAINED within SUBDOMAINS within DOMAINS)

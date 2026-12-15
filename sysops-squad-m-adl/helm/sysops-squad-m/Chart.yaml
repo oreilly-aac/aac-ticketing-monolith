@@ -1,0 +1,10 @@
+apiVersion: v2
+name: sysops-squad-m
+description: Sysops Squad M trouble-ticket system (modular monolith) with PostgreSQL and a Mailpit email sink
+type: application
+version: 0.1.0
+appVersion: latest
+keywords:
+  - sysops
+  - ticketing
+  - modular-monolith

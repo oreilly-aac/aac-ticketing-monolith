@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sysops Squad M</title>
+    <script>
+      // Apply the theme before first paint so the page never flashes the wrong palette.
+      // Precedence: ?theme= query parameter, then the choice saved by the header toggle.
+      // The deployment default (Helm value ui.theme) is fetched by the app once it loads.
+      (function () {
+        var param = new URLSearchParams(window.location.search).get('theme');
+        var stored = null;
+        try { stored = window.localStorage.getItem('sysops.theme'); } catch (e) { /* storage unavailable */ }
+        var theme = param === 'light' || param === 'dark' ? param : stored;
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.setAttribute('data-theme', theme);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

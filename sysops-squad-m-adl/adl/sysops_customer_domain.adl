@@ -1,0 +1,12 @@
+FILENAME: sysops_customer_domain.adl
+DESCRIPTION Define Customer Domain
+CATEGORY Structural
+DEFINE SYSTEM Sysops Squad M AS sysops
+  DEFINE DOMAIN Customer AS customer
+    DEFINE COMPONENT Customer Registration AS registration
+    DEFINE COMPONENT Customer Profile AS profile
+
+ASSERT(CLASSES are only CONTAINED within COMPONENTS)
+
+ASSERT(Customer Registration has NO DEPENDENCY ON other components)
+ASSERT(Customer Profile has NO DEPENDENCY ON other components)

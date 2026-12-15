@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sysops Squad M</title>
+    <!-- Deployment-time settings (Helm value ui.theme) served by the backend. -->
+    <script src="/config.js" vite-ignore></script>
+    <!-- Apply the theme before the first paint: ?theme= wins, then localStorage, then the server default. -->
+    <script>
+      (function () {
+        var valid = function (t) { return t === 'light' || t === 'dark' ? t : null; };
+        var fromQuery = valid(new URLSearchParams(window.location.search).get('theme'));
+        var fromStorage = null;
+        try { fromStorage = valid(window.localStorage.getItem('sysops.theme')); } catch (e) { /* storage disabled */ }
+        var fromServer = valid(window.SYSOPS_CONFIG && window.SYSOPS_CONFIG.theme);
+        document.documentElement.setAttribute('data-theme', fromQuery || fromStorage || fromServer || 'dark');
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

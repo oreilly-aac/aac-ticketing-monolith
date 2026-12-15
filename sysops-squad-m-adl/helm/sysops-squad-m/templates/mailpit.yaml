@@ -1,0 +1,69 @@
+{{- if .Values.mail.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "sysops.mailpit.fullname" . }}
+  labels:
+    {{- include "sysops.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mailpit
+spec:
+  type: ClusterIP
+  ports:
+    - name: smtp
+      port: {{ .Values.mail.smtpPort }}
+      targetPort: smtp
+      protocol: TCP
+    - name: http
+      port: {{ .Values.mail.httpPort }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    {{- include "sysops.selectorLabels" (dict "root" . "component" "mailpit") | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sysops.mailpit.fullname" . }}
+  labels:
+    {{- include "sysops.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mailpit
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "sysops.selectorLabels" (dict "root" . "component" "mailpit") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "sysops.labels" . | nindent 8 }}
+        {{- include "sysops.selectorLabels" (dict "root" . "component" "mailpit") | nindent 8 }}
+    spec:
+      containers:
+        - name: mailpit
+          image: {{ .Values.mail.image }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MP_SMTP_BIND_ADDR
+              value: "0.0.0.0:{{ .Values.mail.smtpPort }}"
+            - name: MP_UI_BIND_ADDR
+              value: "0.0.0.0:{{ .Values.mail.httpPort }}"
+          ports:
+            - name: smtp
+              containerPort: {{ .Values.mail.smtpPort }}
+              protocol: TCP
+            - name: http
+              containerPort: {{ .Values.mail.httpPort }}
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.mail.resources | nindent 12 }}
+{{- end }}

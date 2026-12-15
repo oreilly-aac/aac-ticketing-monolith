@@ -1,0 +1,29 @@
+Sysops Squad M is installing as release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+
+Wait for the pods:
+
+  kubectl --namespace {{ .Release.Namespace }} rollout status deployment/{{ include "sysops.fullname" . }}
+
+Open the UI and API through a port-forward (no Ingress needed):
+
+  kubectl --namespace {{ .Release.Namespace }} port-forward service/{{ include "sysops.fullname" . }} 8080:{{ .Values.service.port }}
+
+  UI:  http://localhost:8080/           (default theme: {{ .Values.ui.theme }}; try http://localhost:8080/?theme={{ if eq .Values.ui.theme "light" }}dark{{ else }}light{{ end }})
+  API: http://localhost:8080/api/customers
+       http://localhost:8080/api/tickets
+       http://localhost:8080/api/experts
+       http://localhost:8080/api/notifications
+{{- if .Values.mailpit.enabled }}
+
+Emails go to the bundled Mailpit sink. Open its inbox with a second port-forward:
+
+  kubectl --namespace {{ .Release.Namespace }} port-forward service/{{ include "sysops.mailpit.fullname" . }} 8025:{{ .Values.mailpit.service.httpPort }}
+
+  Inbox: http://localhost:8025/
+{{- else if not .Values.mail.host }}
+
+No mail host is configured: emails are written to the application log (stub mode).
+See them with:
+
+  kubectl --namespace {{ .Release.Namespace }} logs deployment/{{ include "sysops.fullname" . }} | grep "EMAIL STUB"
+{{- end }}

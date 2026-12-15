@@ -1,0 +1,11 @@
+.git
+target
+ui/node_modules
+ui/dist
+helm
+docs
+*.md
+!README.md
+.idea
+.vscode
+*.log
